@@ -59,5 +59,24 @@
     "karma-jasmine": "~5.1.0",
     "karma-jasmine-html-reporter": "~2.1.0",
     "typescript": "~5.9.2"
+  },
+  "overrides": {
+    "tar": "^8.1.8",
+    "css-what": "^8.1.0",
+    "pacote": {
+      "glob": "^14.0.6",
+      "minimatch": "^11.0.13"
+    },
+    "@npmcli/package-json": {
+      "glob": "^14.0.6"
+    },
+    "cacache": {
+      "glob": "^14.0.6"
+    },
+    "npm-packlist": {
+      "ignore-walk": {
+        "minimatch": "^11.0.13"
+      }
+    }
   }
 }
