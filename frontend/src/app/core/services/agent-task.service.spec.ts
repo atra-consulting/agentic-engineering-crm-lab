@@ -36,10 +36,7 @@ describe('AgentTaskService', () => {
 
   beforeEach(() => {
     TestBed.configureTestingModule({
-      providers: [
-        provideHttpClient(),
-        provideHttpClientTesting(),
-      ],
+      providers: [provideHttpClient(), provideHttpClientTesting()],
     });
     service = TestBed.inject(AgentTaskService);
     httpMock = TestBed.inject(HttpTestingController);
@@ -53,9 +50,7 @@ describe('AgentTaskService', () => {
     it('fires GET to /api/agent-tasks with default params', () => {
       service.getAll().subscribe();
 
-      const req = httpMock.expectOne(
-        (r) => r.url === '/api/agent-tasks' && r.method === 'GET',
-      );
+      const req = httpMock.expectOne((r) => r.url === '/api/agent-tasks' && r.method === 'GET');
       expect(req.request.params.get('page')).toBe('0');
       expect(req.request.params.get('size')).toBe('10');
       expect(req.request.params.get('sort')).toBe('createdAt,desc');
@@ -65,9 +60,7 @@ describe('AgentTaskService', () => {
     it('passes the provided page and size to query params', () => {
       service.getAll(2, 20, 'createdAt,desc').subscribe();
 
-      const req = httpMock.expectOne(
-        (r) => r.url === '/api/agent-tasks' && r.method === 'GET',
-      );
+      const req = httpMock.expectOne((r) => r.url === '/api/agent-tasks' && r.method === 'GET');
       expect(req.request.params.get('page')).toBe('2');
       expect(req.request.params.get('size')).toBe('20');
       req.flush(mockPage);
@@ -76,9 +69,7 @@ describe('AgentTaskService', () => {
     it('adds source param when source is provided', () => {
       service.getAll(0, 10, 'createdAt,desc', 'EMAIL').subscribe();
 
-      const req = httpMock.expectOne(
-        (r) => r.url === '/api/agent-tasks' && r.method === 'GET',
-      );
+      const req = httpMock.expectOne((r) => r.url === '/api/agent-tasks' && r.method === 'GET');
       expect(req.request.params.get('source')).toBe('EMAIL');
       req.flush(mockPage);
     });
@@ -86,9 +77,7 @@ describe('AgentTaskService', () => {
     it('adds status param when status is provided', () => {
       service.getAll(0, 10, 'createdAt,desc', undefined, 'OPEN').subscribe();
 
-      const req = httpMock.expectOne(
-        (r) => r.url === '/api/agent-tasks' && r.method === 'GET',
-      );
+      const req = httpMock.expectOne((r) => r.url === '/api/agent-tasks' && r.method === 'GET');
       expect(req.request.params.get('status')).toBe('OPEN');
       req.flush(mockPage);
     });
@@ -96,9 +85,7 @@ describe('AgentTaskService', () => {
     it('adds both source and status params when both are provided', () => {
       service.getAll(0, 10, 'createdAt,desc', 'GITHUB_ISSUE', 'IN_PROGRESS').subscribe();
 
-      const req = httpMock.expectOne(
-        (r) => r.url === '/api/agent-tasks' && r.method === 'GET',
-      );
+      const req = httpMock.expectOne((r) => r.url === '/api/agent-tasks' && r.method === 'GET');
       expect(req.request.params.get('source')).toBe('GITHUB_ISSUE');
       expect(req.request.params.get('status')).toBe('IN_PROGRESS');
       req.flush(mockPage);
@@ -107,10 +94,8 @@ describe('AgentTaskService', () => {
     it('omits source param when source is undefined', () => {
       service.getAll(0, 10, 'createdAt,desc', undefined).subscribe();
 
-      const req = httpMock.expectOne(
-        (r) => r.url === '/api/agent-tasks' && r.method === 'GET',
-      );
-      expect(req.request.params.has('source')).toBeFalse();
+      const req = httpMock.expectOne((r) => r.url === '/api/agent-tasks' && r.method === 'GET');
+      expect(req.request.params.has('source')).toBe(false);
       req.flush(mockPage);
     });
 
@@ -172,7 +157,11 @@ describe('AgentTaskService', () => {
     });
 
     it('emits the reset count returned by the server', () => {
-      let received: { reset: number } | undefined;
+      let received:
+        | {
+            reset: number;
+          }
+        | undefined;
       service.resetAll().subscribe((r) => (received = r));
 
       httpMock.expectOne('/api/agent-tasks/reset').flush({ reset: 16 });

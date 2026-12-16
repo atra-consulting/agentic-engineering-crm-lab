@@ -41,7 +41,7 @@ cd backend && npm run api:generate                 # Rebuild generated files fro
 cd backend && npm run api:check                    # Lint, rules, Ajv compile, drift check
 ```
 
-`start.sh` and `start.bat` start the backend with `NODE_ENV=development`. Only `development` and `test` count as dev modes. Anything else, including unset, runs as production. In dev and test modes, test-login exists and the response check runs. `cd frontend && npm run api:generate` delegates to the backend command. `ng build`, `ng serve` and Karma never regenerate.
+`start.sh` and `start.bat` start the backend with `NODE_ENV=development`. Only `development` and `test` count as dev modes. Anything else, including unset, runs as production. In dev and test modes, test-login exists and the response check runs. `cd frontend && npm run api:generate` delegates to the backend command. `ng build`, `ng serve` and `ng test` never regenerate.
 
 Interactive API docs: http://localhost:7200/api/docs (development and test only; raw contract at /api/openapi.json). Use port 7200 (the proxy). Direct calls to 7070 fail on CORS for non-GET requests. The CORS config allows only GET, POST, PUT, DELETE and the headers `Content-Type` and `Authorization`, and only from the origins in `CORS_ORIGINS` (default `http://localhost:7200`). It allows no PATCH and no `X-Agent-Token` header.
 
@@ -132,9 +132,9 @@ Full system specs: [`docs/specs/SPECS.md`](docs/specs/SPECS.md) — root index, 
 | be-test-coder | Write Playwright API tests for the backend | test-coding |
 | be-test-reviewer | Review backend Playwright tests | test-review |
 | be-test-runner | Execute backend Playwright suite, report pass/fail | test-runner |
-| fe-test-coder | Write Jasmine/Karma unit tests for the frontend | test-coding |
-| fe-test-reviewer | Review frontend Jasmine/Karma tests | test-review |
-| fe-test-runner | Execute frontend Karma suite, report pass/fail | test-runner |
+| fe-test-coder | Write Vitest unit tests for the frontend | test-coding |
+| fe-test-reviewer | Review frontend Vitest tests | test-review |
+| fe-test-runner | Execute frontend Vitest suite, report pass/fail | test-runner |
 | python-coder | Cross-platform Python scripts and data analysis (tooling, not app code) | coding |
 | python-reviewer | Review Python for correctness, portability, and external-data handling | review |
 | shell-coder | Cross-platform shell scripts (macOS / Linux / WSL) | coding |
@@ -169,6 +169,6 @@ Each subagent in `.claude/agents/` has a `## Specifications` reading list naming
 | [`SPECS-database.md`](docs/specs/SPECS-database.md) | Entities, schema, columns, enums, foreign keys, migrations | db-coder, db-reviewer |
 | [`SPECS-frontend.md`](docs/specs/SPECS-frontend.md) | Angular architecture, routing, auth, guards, models, services, components | fe-coder, fe-reviewer |
 | [`SPECS-ui.md`](docs/specs/SPECS-ui.md) | Styling, design system, AG Grid, layout & shared components | ui-designer, ui-reviewer |
-| [`SPECS-testing.md`](docs/specs/SPECS-testing.md) | Playwright backend API tests, Jasmine/Karma frontend unit tests | be-test-*, fe-test-* |
+| [`SPECS-testing.md`](docs/specs/SPECS-testing.md) | Playwright backend API tests, Vitest frontend unit tests | be-test-*, fe-test-* |
 | [`SPECS-infrastructure.md`](docs/specs/SPECS-infrastructure.md) | Build, config, DB engine, startup, project structure | admin |
 | [`openapi/`](openapi/README.md) | API contract (OpenAPI 3.1): paths, schemas, security, error texts. Wins over every Markdown spec for signatures | be-*, db-*, fe-*, be-test-*, fe-test-* |

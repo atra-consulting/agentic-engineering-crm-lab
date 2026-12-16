@@ -1,5 +1,6 @@
+import type { MockedObject } from 'vitest';
 import { TestBed } from '@angular/core/testing';
-import { ComponentFixture, fakeAsync, tick } from '@angular/core/testing';
+import { ComponentFixture } from '@angular/core/testing';
 import { signal } from '@angular/core';
 import { provideRouter } from '@angular/router';
 import { ActivatedRoute, convertToParamMap } from '@angular/router';
@@ -12,6 +13,8 @@ import { NotificationService } from '../../../core/services/notification.service
 import { BenutzerInfo } from '../../../core/models/auth.model';
 import { Ticket, TicketComment } from '../../../core/models/ticket.model';
 import { makeTicketDetail } from '../../../core/testing/model-factories';
+import { flushMicrotasks } from '../../../../testing/flush-microtasks';
+import { mockObject } from '../../../../testing/mock-object';
 
 // ─── Test-data factories ──────────────────────────────────────────────────────
 
@@ -57,19 +60,19 @@ function makeRoute(id: string): Partial<ActivatedRoute> {
   };
 }
 
-function makeMockTicketService(): jasmine.SpyObj<TicketService> {
-  return jasmine.createSpyObj<TicketService>('TicketService', [
-    'getBoard',
-    'getSummary',
-    'getById',
-    'getAll',
-    'create',
-    'setStatus',
-    'setOwner',
-    'handToAi',
-    'wontDo',
-    'addComment',
-  ]);
+function makeMockTicketService(): MockedObject<TicketService> {
+  return mockObject<TicketService>({
+    getBoard: vi.fn().mockName('TicketService.getBoard'),
+    getSummary: vi.fn().mockName('TicketService.getSummary'),
+    getById: vi.fn().mockName('TicketService.getById'),
+    getAll: vi.fn().mockName('TicketService.getAll'),
+    create: vi.fn().mockName('TicketService.create'),
+    setStatus: vi.fn().mockName('TicketService.setStatus'),
+    setOwner: vi.fn().mockName('TicketService.setOwner'),
+    handToAi: vi.fn().mockName('TicketService.handToAi'),
+    wontDo: vi.fn().mockName('TicketService.wontDo'),
+    addComment: vi.fn().mockName('TicketService.addComment'),
+  });
 }
 
 // Write actions in the detail view are gated behind isAdmin(), which reads
@@ -99,19 +102,19 @@ function makeMockAuth(user: BenutzerInfo | null = ADMIN_USER) {
   return { currentUser: signal<BenutzerInfo | null>(user) };
 }
 
-function makeMockNotification(): jasmine.SpyObj<NotificationService> {
-  return jasmine.createSpyObj<NotificationService>('NotificationService', [
-    'success',
-    'error',
-    'info',
-    'warning',
-  ]);
+function makeMockNotification(): MockedObject<NotificationService> {
+  return mockObject<NotificationService>({
+    success: vi.fn().mockName('NotificationService.success'),
+    error: vi.fn().mockName('NotificationService.error'),
+    info: vi.fn().mockName('NotificationService.info'),
+    warning: vi.fn().mockName('NotificationService.warning'),
+  });
 }
 
 // NgbModal stub: open() returns a resolved promise by default (confirm accepted)
 function makeModalStub(resolveResult: unknown = true): Partial<NgbModal> {
   return {
-    open: jasmine.createSpy('open').and.returnValue({
+    open: vi.fn().mockReturnValue({
       componentInstance: {
         title: '',
         message: '',
@@ -126,7 +129,7 @@ function makeModalStub(resolveResult: unknown = true): Partial<NgbModal> {
 // NgbModal stub that rejects (confirm dismissed)
 function makeModalDismissStub(): Partial<NgbModal> {
   return {
-    open: jasmine.createSpy('open').and.returnValue({
+    open: vi.fn().mockReturnValue({
       componentInstance: {
         title: '',
         message: '',
@@ -143,11 +146,11 @@ function makeModalDismissStub(): Partial<NgbModal> {
 describe('TicketDetailComponent — creation and load', () => {
   let fixture: ComponentFixture<TicketDetailComponent>;
   let component: TicketDetailComponent;
-  let mockService: jasmine.SpyObj<TicketService>;
+  let mockService: MockedObject<TicketService>;
 
   beforeEach(async () => {
     mockService = makeMockTicketService();
-    mockService.getById.and.returnValue(of(MOCK_TICKET));
+    mockService.getById.mockReturnValue(of(MOCK_TICKET));
 
     await TestBed.configureTestingModule({
       imports: [TicketDetailComponent],
@@ -175,7 +178,7 @@ describe('TicketDetailComponent — creation and load', () => {
   });
 
   it('sets loading to false after ticket load', () => {
-    expect(component.loading).toBeFalse();
+    expect(component.loading).toBe(false);
   });
 
   it('stores the loaded ticket on the component', () => {
@@ -190,7 +193,7 @@ describe('TicketDetailComponent — template rendering', () => {
 
   beforeEach(async () => {
     const mockService = makeMockTicketService();
-    mockService.getById.and.returnValue(of(MOCK_TICKET));
+    mockService.getById.mockReturnValue(of(MOCK_TICKET));
 
     await TestBed.configureTestingModule({
       imports: [TicketDetailComponent],
@@ -259,7 +262,7 @@ describe('TicketDetailComponent — App-Feedback link', () => {
   it('renders the "App-Feedback #<id>" link with the correct routerLink target when agentTaskId is set', async () => {
     const ticketWithLink = makeTicket({ agentTaskId: 7 });
     const mockService = makeMockTicketService();
-    mockService.getById.and.returnValue(of(ticketWithLink));
+    mockService.getById.mockReturnValue(of(ticketWithLink));
 
     await TestBed.configureTestingModule({
       imports: [TicketDetailComponent],
@@ -290,7 +293,7 @@ describe('TicketDetailComponent — App-Feedback link', () => {
   it('renders neither the App-Feedback dt nor dd when agentTaskId is null', async () => {
     const ticketNoLink = makeTicket({ agentTaskId: null });
     const mockService = makeMockTicketService();
-    mockService.getById.and.returnValue(of(ticketNoLink));
+    mockService.getById.mockReturnValue(of(ticketNoLink));
 
     await TestBed.configureTestingModule({
       imports: [TicketDetailComponent],
@@ -324,7 +327,7 @@ describe('TicketDetailComponent — no comments', () => {
   beforeEach(async () => {
     const ticketNoComments = makeTicket({ comments: [] });
     const mockService = makeMockTicketService();
-    mockService.getById.and.returnValue(of(ticketNoComments));
+    mockService.getById.mockReturnValue(of(ticketNoComments));
 
     await TestBed.configureTestingModule({
       imports: [TicketDetailComponent],
@@ -358,7 +361,7 @@ describe('TicketDetailComponent — no comments', () => {
 describe('TicketDetailComponent — error state', () => {
   it('shows error message when getById() fails', async () => {
     const mockService = makeMockTicketService();
-    mockService.getById.and.returnValue(throwError(() => new Error('Not found')));
+    mockService.getById.mockReturnValue(throwError(() => new Error('Not found')));
 
     await TestBed.configureTestingModule({
       imports: [TicketDetailComponent],
@@ -386,15 +389,15 @@ describe('TicketDetailComponent — error state', () => {
 describe('TicketDetailComponent — "Zurück an KI" (handBackToAi)', () => {
   let fixture: ComponentFixture<TicketDetailComponent>;
   let component: TicketDetailComponent;
-  let mockService: jasmine.SpyObj<TicketService>;
+  let mockService: MockedObject<TicketService>;
 
   // Ticket owner = HUMAN so the button is enabled
   const humanTicket = makeTicket({ owner: 'HUMAN', status: 'ON_HOLD' });
 
   beforeEach(async () => {
     mockService = makeMockTicketService();
-    mockService.getById.and.returnValue(of(humanTicket));
-    mockService.addComment.and.returnValue(of({ ...humanTicket, owner: 'AI', status: 'TODO' }));
+    mockService.getById.mockReturnValue(of(humanTicket));
+    mockService.addComment.mockReturnValue(of({ ...humanTicket, owner: 'AI', status: 'TODO' }));
 
     await TestBed.configureTestingModule({
       imports: [TicketDetailComponent],
@@ -413,24 +416,24 @@ describe('TicketDetailComponent — "Zurück an KI" (handBackToAi)', () => {
     fixture.detectChanges();
   });
 
-  it('calls addComment() with handBackToAi: true when "Zurück an KI" is clicked', fakeAsync(() => {
+  it('calls addComment() with handBackToAi: true when "Zurück an KI" is clicked', async () => {
     // Fill the comment body so the form is valid
     component.commentForm.controls.body.setValue('Hier ist die Antwort.');
     fixture.detectChanges();
 
     component.addComment(true);
-    tick();
+    await flushMicrotasks();
 
     expect(mockService.addComment).toHaveBeenCalledWith(10, {
       body: 'Hier ist die Antwort.',
       handBackToAi: true,
     });
-  }));
+  });
 
   it('"Zurück an KI" button is disabled when ticket.owner is AI', async () => {
     // Switch to an AI-owned ticket
     const aiTicket = makeTicket({ owner: 'AI' });
-    mockService.getById.and.returnValue(of(aiTicket));
+    mockService.getById.mockReturnValue(of(aiTicket));
 
     const fixture2 = TestBed.createComponent(TicketDetailComponent);
     fixture2.detectChanges();
@@ -441,12 +444,11 @@ describe('TicketDetailComponent — "Zurück an KI" (handBackToAi)', () => {
     fixture2.detectChanges();
 
     // The "Zurück an KI" button carries [disabled] when owner !== 'HUMAN'
-    const buttons: NodeListOf<HTMLButtonElement> = fixture2.nativeElement.querySelectorAll('button');
-    const handBackBtn = Array.from(buttons).find((b) =>
-      b.textContent?.includes('Zurück an KI'),
-    );
+    const buttons: NodeListOf<HTMLButtonElement> =
+      fixture2.nativeElement.querySelectorAll('button');
+    const handBackBtn = Array.from(buttons).find((b) => b.textContent?.includes('Zurück an KI'));
     expect(handBackBtn).toBeTruthy();
-    expect(handBackBtn!.disabled).toBeTrue();
+    expect(handBackBtn!.disabled).toBe(true);
   });
 
   it('"Zurück an KI" button is disabled when owner is HUMAN but comment body is empty', () => {
@@ -455,17 +457,15 @@ describe('TicketDetailComponent — "Zurück an KI" (handBackToAi)', () => {
     fixture.detectChanges();
 
     const buttons: NodeListOf<HTMLButtonElement> = fixture.nativeElement.querySelectorAll('button');
-    const handBackBtn = Array.from(buttons).find((b) =>
-      b.textContent?.includes('Zurück an KI'),
-    );
+    const handBackBtn = Array.from(buttons).find((b) => b.textContent?.includes('Zurück an KI'));
     expect(handBackBtn).toBeTruthy();
     // Disabled because body.trim().length === 0, even though owner is HUMAN
-    expect(handBackBtn!.disabled).toBeTrue();
+    expect(handBackBtn!.disabled).toBe(true);
   });
 
   it('shows the hint "Die KI ist bereits Eigentümer." when owner is AI', async () => {
     const aiTicket = makeTicket({ owner: 'AI' });
-    mockService.getById.and.returnValue(of(aiTicket));
+    mockService.getById.mockReturnValue(of(aiTicket));
 
     const fixture2 = TestBed.createComponent(TicketDetailComponent);
     fixture2.detectChanges();
@@ -474,22 +474,22 @@ describe('TicketDetailComponent — "Zurück an KI" (handBackToAi)', () => {
     expect(text).toContain('Die KI ist bereits Eigentümer.');
   });
 
-  it('does NOT call addComment() when form is invalid (empty body)', fakeAsync(() => {
+  it('does NOT call addComment() when form is invalid (empty body)', async () => {
     // body is empty by default — form is invalid
     component.commentForm.controls.body.setValue('');
     component.addComment(true);
-    tick();
+    await flushMicrotasks();
 
     expect(mockService.addComment).not.toHaveBeenCalled();
-  }));
+  });
 
-  it('resets the form after successful addComment', fakeAsync(() => {
+  it('resets the form after successful addComment', async () => {
     component.commentForm.controls.body.setValue('Fertig, bitte weiter.');
     component.addComment(true);
-    tick();
+    await flushMicrotasks();
 
     expect(component.commentForm.controls.body.value).toBe('');
-  }));
+  });
 });
 
 // ─── addComment() — error path ────────────────────────────────────────────────
@@ -500,8 +500,8 @@ describe('TicketDetailComponent — addComment() error path', () => {
 
   beforeEach(async () => {
     const mockService = makeMockTicketService();
-    mockService.getById.and.returnValue(of(makeTicket({ owner: 'HUMAN', status: 'ON_HOLD' })));
-    mockService.addComment.and.returnValue(throwError(() => new Error('Server error')));
+    mockService.getById.mockReturnValue(of(makeTicket({ owner: 'HUMAN', status: 'ON_HOLD' })));
+    mockService.addComment.mockReturnValue(throwError(() => new Error('Server error')));
 
     await TestBed.configureTestingModule({
       imports: [TicketDetailComponent],
@@ -520,24 +520,24 @@ describe('TicketDetailComponent — addComment() error path', () => {
     fixture.detectChanges();
   });
 
-  it('sets commentError when addComment() service call fails', fakeAsync(() => {
+  it('sets commentError when addComment() service call fails', async () => {
     component.commentForm.controls.body.setValue('Mein Kommentar');
     component.addComment(false);
-    tick();
+    await flushMicrotasks();
 
     expect(component.commentError).toBe('Fehler beim Speichern des Kommentars.');
-  }));
+  });
 
-  it('renders .alert-danger with the German error message after addComment() fails', fakeAsync(() => {
+  it('renders .alert-danger with the German error message after addComment() fails', async () => {
     component.commentForm.controls.body.setValue('Mein Kommentar');
     component.addComment(false);
-    tick();
+    await flushMicrotasks();
     fixture.detectChanges();
 
     const alert: HTMLElement = fixture.nativeElement.querySelector('.alert-danger');
     expect(alert).toBeTruthy();
     expect(alert.textContent).toContain('Fehler beim Speichern des Kommentars.');
-  }));
+  });
 });
 
 // ─── "Won't Do" button visibility and call ───────────────────────────────────
@@ -545,16 +545,16 @@ describe('TicketDetailComponent — addComment() error path', () => {
 describe('TicketDetailComponent — "Won\'t Do" button', () => {
   let fixture: ComponentFixture<TicketDetailComponent>;
   let component: TicketDetailComponent;
-  let mockService: jasmine.SpyObj<TicketService>;
-  let mockNotification: jasmine.SpyObj<NotificationService>;
+  let mockService: MockedObject<TicketService>;
+  let mockNotification: MockedObject<NotificationService>;
 
   const humanOnHoldTicket = makeTicket({ owner: 'HUMAN', status: 'ON_HOLD' });
 
   beforeEach(async () => {
     mockService = makeMockTicketService();
     mockNotification = makeMockNotification();
-    mockService.getById.and.returnValue(of(humanOnHoldTicket));
-    mockService.wontDo.and.returnValue(
+    mockService.getById.mockReturnValue(of(humanOnHoldTicket));
+    mockService.wontDo.mockReturnValue(
       of({ ...humanOnHoldTicket, status: 'DONE', solution: 'WONT_DO' }),
     );
 
@@ -583,34 +583,34 @@ describe('TicketDetailComponent — "Won\'t Do" button', () => {
     expect(wontDoBtn).toBeTruthy();
   });
 
-  it('calls wontDo() after the confirm dialog resolves', fakeAsync(() => {
+  it('calls wontDo() after the confirm dialog resolves', async () => {
     component.markWontDo();
-    tick(); // resolve the modal promise
+    await flushMicrotasks(); // resolve the modal promise
 
     expect(mockService.wontDo).toHaveBeenCalledWith(10);
-  }));
+  });
 
-  it('updates the ticket to solution=WONT_DO after wontDo() succeeds', fakeAsync(() => {
+  it('updates the ticket to solution=WONT_DO after wontDo() succeeds', async () => {
     component.markWontDo();
-    tick();
+    await flushMicrotasks();
 
     expect(component.ticket?.solution).toBe('WONT_DO');
     expect(component.ticket?.status).toBe('DONE');
-  }));
+  });
 });
 
-// ─── "Won't Do" dismissed — separate describe to avoid TestBed.resetTestingModule inside fakeAsync ──
+// ─── "Won't Do" dismissed — separate describe to avoid TestBed.resetTestingModule inside an async test ──
 
 describe('TicketDetailComponent — "Won\'t Do" dismissed modal', () => {
   let component: TicketDetailComponent;
-  let mockService: jasmine.SpyObj<TicketService>;
+  let mockService: MockedObject<TicketService>;
 
   const humanOnHoldTicket = makeTicket({ owner: 'HUMAN', status: 'ON_HOLD' });
 
   beforeEach(async () => {
     mockService = makeMockTicketService();
-    mockService.getById.and.returnValue(of(humanOnHoldTicket));
-    mockService.wontDo.and.returnValue(
+    mockService.getById.mockReturnValue(of(humanOnHoldTicket));
+    mockService.wontDo.mockReturnValue(
       of({ ...humanOnHoldTicket, status: 'DONE', solution: 'WONT_DO' }),
     );
 
@@ -632,12 +632,12 @@ describe('TicketDetailComponent — "Won\'t Do" dismissed modal', () => {
     fixture.detectChanges();
   });
 
-  it('does NOT call wontDo() when the confirm dialog is dismissed', fakeAsync(() => {
+  it('does NOT call wontDo() when the confirm dialog is dismissed', async () => {
     component.markWontDo();
-    tick(); // the promise rejects (dismissed)
+    await flushMicrotasks(); // the promise rejects (dismissed)
 
     expect(mockService.wontDo).not.toHaveBeenCalled();
-  }));
+  });
 });
 
 // ─── "Won't Do" button NOT shown when owner=AI ────────────────────────────────
@@ -646,7 +646,7 @@ describe('TicketDetailComponent — "Won\'t Do" hidden when owner=AI', () => {
   it('does not render the "Wird nicht gemacht" button when ticket.owner is AI', async () => {
     const aiTicket = makeTicket({ owner: 'AI', status: 'ON_HOLD' });
     const mockService = makeMockTicketService();
-    mockService.getById.and.returnValue(of(aiTicket));
+    mockService.getById.mockReturnValue(of(aiTicket));
 
     await TestBed.configureTestingModule({
       imports: [TicketDetailComponent],
@@ -670,7 +670,7 @@ describe('TicketDetailComponent — "Won\'t Do" hidden when owner=AI', () => {
   it('does not render the "Wird nicht gemacht" button when status is already DONE', async () => {
     const doneTicket = makeTicket({ owner: 'HUMAN', status: 'DONE', solution: 'DONE' });
     const mockService = makeMockTicketService();
-    mockService.getById.and.returnValue(of(doneTicket));
+    mockService.getById.mockReturnValue(of(doneTicket));
 
     await TestBed.configureTestingModule({
       imports: [TicketDetailComponent],
@@ -700,17 +700,17 @@ describe('TicketDetailComponent — "Won\'t Do" hidden when owner=AI', () => {
 describe('TicketDetailComponent — toggleOwner()', () => {
   let fixture: ComponentFixture<TicketDetailComponent>;
   let component: TicketDetailComponent;
-  let mockService: jasmine.SpyObj<TicketService>;
+  let mockService: MockedObject<TicketService>;
 
   const humanTicket = makeTicket({ owner: 'HUMAN' });
 
   beforeEach(async () => {
     mockService = makeMockTicketService();
-    mockService.getById.and.returnValue(of(humanTicket));
-    mockService.setOwner.and.returnValue(of({ ...humanTicket, owner: 'AI' }));
+    mockService.getById.mockReturnValue(of(humanTicket));
+    mockService.setOwner.mockReturnValue(of({ ...humanTicket, owner: 'AI' }));
     // humanTicket has status ON_HOLD, so handing it to the AI also resets the
     // status to TODO via setStatus(); the final ticket comes from this call.
-    mockService.setStatus.and.returnValue(of({ ...humanTicket, owner: 'AI', status: 'TODO' }));
+    mockService.setStatus.mockReturnValue(of({ ...humanTicket, owner: 'AI', status: 'TODO' }));
 
     await TestBed.configureTestingModule({
       imports: [TicketDetailComponent],
@@ -729,34 +729,34 @@ describe('TicketDetailComponent — toggleOwner()', () => {
     fixture.detectChanges();
   });
 
-  it('calls setOwner() with AI when current owner is HUMAN', fakeAsync(() => {
+  it('calls setOwner() with AI when current owner is HUMAN', async () => {
     component.toggleOwner();
-    tick();
+    await flushMicrotasks();
 
     expect(mockService.setOwner).toHaveBeenCalledWith(10, 'AI');
-  }));
+  });
 
-  it('updates the ticket owner after setOwner() succeeds', fakeAsync(() => {
+  it('updates the ticket owner after setOwner() succeeds', async () => {
     component.toggleOwner();
-    tick();
+    await flushMicrotasks();
 
     expect(component.ticket?.owner).toBe('AI');
-  }));
+  });
 
-  it('calls setOwner() with HUMAN when current owner is AI', fakeAsync(() => {
+  it('calls setOwner() with HUMAN when current owner is AI', async () => {
     const aiTicket = makeTicket({ owner: 'AI' });
-    mockService.getById.and.returnValue(of(aiTicket));
-    mockService.setOwner.and.returnValue(of({ ...aiTicket, owner: 'HUMAN' }));
+    mockService.getById.mockReturnValue(of(aiTicket));
+    mockService.setOwner.mockReturnValue(of({ ...aiTicket, owner: 'HUMAN' }));
 
     const fixture2 = TestBed.createComponent(TicketDetailComponent);
     fixture2.detectChanges();
     const comp2 = fixture2.componentInstance;
 
     comp2.toggleOwner();
-    tick();
+    await flushMicrotasks();
 
     expect(mockService.setOwner).toHaveBeenCalledWith(10, 'HUMAN');
-  }));
+  });
 
   it('renders "An KI übergeben" button text when owner is HUMAN', () => {
     const text: string = fixture.nativeElement.textContent;
@@ -769,8 +769,8 @@ describe('TicketDetailComponent — toggleOwner()', () => {
 describe('TicketDetailComponent — DEFINITION status actions', () => {
   let fixture: ComponentFixture<TicketDetailComponent>;
   let component: TicketDetailComponent;
-  let mockService: jasmine.SpyObj<TicketService>;
-  let mockNotification: jasmine.SpyObj<NotificationService>;
+  let mockService: MockedObject<TicketService>;
+  let mockNotification: MockedObject<NotificationService>;
 
   const definitionTicket = makeTicket({ owner: 'HUMAN', status: 'DEFINITION' });
 
@@ -782,14 +782,10 @@ describe('TicketDetailComponent — DEFINITION status actions', () => {
   beforeEach(async () => {
     mockService = makeMockTicketService();
     mockNotification = makeMockNotification();
-    mockService.getById.and.returnValue(of(definitionTicket));
-    mockService.handToAi.and.returnValue(
-      of({ ...definitionTicket, owner: 'AI', status: 'TODO' }),
-    );
-    mockService.setOwner.and.returnValue(
-      of({ ...definitionTicket, owner: 'AI' }),
-    );
-    mockService.setStatus.and.returnValue(of({ ...definitionTicket, status: 'TODO' }));
+    mockService.getById.mockReturnValue(of(definitionTicket));
+    mockService.handToAi.mockReturnValue(of({ ...definitionTicket, owner: 'AI', status: 'TODO' }));
+    mockService.setOwner.mockReturnValue(of({ ...definitionTicket, owner: 'AI' }));
+    mockService.setStatus.mockReturnValue(of({ ...definitionTicket, status: 'TODO' }));
 
     await TestBed.configureTestingModule({
       imports: [TicketDetailComponent],
@@ -843,76 +839,74 @@ describe('TicketDetailComponent — DEFINITION status actions', () => {
     expect(badge.textContent?.trim()).toBe('Definition');
   });
 
-  it('assigns to AI via setOwner (keeps DEFINITION) when "An KI übergeben" is clicked', fakeAsync(() => {
+  it('assigns to AI via setOwner (keeps DEFINITION) when "An KI übergeben" is clicked', async () => {
     findButtonByText('An KI übergeben')!.click();
-    tick();
+    await flushMicrotasks();
 
     expect(mockService.setOwner).toHaveBeenCalledWith(10, 'AI');
     expect(mockService.handToAi).not.toHaveBeenCalled();
-  }));
+  });
 
-  it('updates the ticket to owner=AI, status stays DEFINITION after "An KI übergeben" succeeds', fakeAsync(() => {
+  it('updates the ticket to owner=AI, status stays DEFINITION after "An KI übergeben" succeeds', async () => {
     findButtonByText('An KI übergeben')!.click();
-    tick();
+    await flushMicrotasks();
 
     expect(component.ticket?.owner).toBe('AI');
     expect(component.ticket?.status).toBe('DEFINITION');
-  }));
+  });
 
-  it('assigns to AI and moves to TODO via handToAi when "Nach Bereit" is clicked', fakeAsync(() => {
+  it('assigns to AI and moves to TODO via handToAi when "Nach Bereit" is clicked', async () => {
     findButtonByText('Nach Bereit')!.click();
-    tick();
+    await flushMicrotasks();
 
     expect(mockService.handToAi).toHaveBeenCalledWith(10);
     expect(mockService.setStatus).not.toHaveBeenCalled();
-  }));
+  });
 
-  it('updates the ticket to owner=AI, status=TODO after "Nach Bereit" succeeds', fakeAsync(() => {
+  it('updates the ticket to owner=AI, status=TODO after "Nach Bereit" succeeds', async () => {
     findButtonByText('Nach Bereit')!.click();
-    tick();
+    await flushMicrotasks();
 
     expect(component.ticket?.owner).toBe('AI');
     expect(component.ticket?.status).toBe('TODO');
-  }));
+  });
 
-  it('disables both Definition buttons while "Nach Bereit" (handToAi) is in flight', fakeAsync(() => {
+  it('disables both Definition buttons while "Nach Bereit" (handToAi) is in flight', async () => {
     const handToAi$ = new Subject<Ticket>();
-    mockService.handToAi.and.returnValue(handToAi$);
+    mockService.handToAi.mockReturnValue(handToAi$);
 
     findButtonByText('Nach Bereit')!.click();
     fixture.detectChanges();
 
-    expect(findButtonByText('An KI übergeben')!.disabled).toBeTrue();
-    expect(findButtonByText('Nach Bereit')!.disabled).toBeTrue();
+    expect(findButtonByText('An KI übergeben')!.disabled).toBe(true);
+    expect(findButtonByText('Nach Bereit')!.disabled).toBe(true);
 
     handToAi$.next({ ...definitionTicket, owner: 'AI', status: 'TODO' });
     handToAi$.complete();
-    tick();
-  }));
+    await flushMicrotasks();
+  });
 
-  it('resets savingAssignAi and notifies an error when "An KI übergeben" (setOwner) fails', fakeAsync(() => {
-    mockService.setOwner.and.returnValue(throwError(() => new Error('Server error')));
+  it('resets savingAssignAi and notifies an error when "An KI übergeben" (setOwner) fails', async () => {
+    mockService.setOwner.mockReturnValue(throwError(() => new Error('Server error')));
 
     findButtonByText('An KI übergeben')!.click();
-    tick();
+    await flushMicrotasks();
 
-    expect(component.savingAssignAi).toBeFalse();
+    expect(component.savingAssignAi).toBe(false);
     expect(mockNotification.error).toHaveBeenCalledWith(
       'Fehler beim Zuweisen des Tickets an die KI.',
     );
-  }));
+  });
 
-  it('resets savingMoveToReady and notifies an error when "Nach Bereit" (handToAi) fails', fakeAsync(() => {
-    mockService.handToAi.and.returnValue(throwError(() => new Error('Server error')));
+  it('resets savingMoveToReady and notifies an error when "Nach Bereit" (handToAi) fails', async () => {
+    mockService.handToAi.mockReturnValue(throwError(() => new Error('Server error')));
 
     findButtonByText('Nach Bereit')!.click();
-    tick();
+    await flushMicrotasks();
 
-    expect(component.savingMoveToReady).toBeFalse();
-    expect(mockNotification.error).toHaveBeenCalledWith(
-      'Fehler beim Verschieben des Tickets.',
-    );
-  }));
+    expect(component.savingMoveToReady).toBe(false);
+    expect(mockNotification.error).toHaveBeenCalledWith('Fehler beim Verschieben des Tickets.');
+  });
 });
 
 // ─── Non-DEFINITION ticket — Definition actions absent ───────────────────────
@@ -921,7 +915,7 @@ describe('TicketDetailComponent — Definition actions absent for non-DEFINITION
   it('does not render "An KI übergeben" Definition button or "Nach Bereit" button for a TODO ticket', async () => {
     const todoTicket = makeTicket({ owner: 'HUMAN', status: 'TODO' });
     const mockService = makeMockTicketService();
-    mockService.getById.and.returnValue(of(todoTicket));
+    mockService.getById.mockReturnValue(of(todoTicket));
 
     await TestBed.configureTestingModule({
       imports: [TicketDetailComponent],
@@ -952,7 +946,7 @@ describe('TicketDetailComponent — Definition actions absent for non-DEFINITION
   it('shows the generic "Eigentümer ändern" owner-toggle for a non-DEFINITION ticket', async () => {
     const todoTicket = makeTicket({ owner: 'HUMAN', status: 'TODO' });
     const mockService = makeMockTicketService();
-    mockService.getById.and.returnValue(of(todoTicket));
+    mockService.getById.mockReturnValue(of(todoTicket));
 
     await TestBed.configureTestingModule({
       imports: [TicketDetailComponent],
@@ -982,7 +976,7 @@ describe('TicketDetailComponent — read-only view for a non-admin', () => {
   async function renderAsRegularUser() {
     const ticket = makeTicket({ owner: 'HUMAN', status: 'DEFINITION' });
     const mockService = makeMockTicketService();
-    mockService.getById.and.returnValue(of(ticket));
+    mockService.getById.mockReturnValue(of(ticket));
 
     await TestBed.configureTestingModule({
       imports: [TicketDetailComponent],
@@ -1034,7 +1028,7 @@ describe('TicketDetailComponent — badge helper methods', () => {
 
   beforeEach(async () => {
     const mockService = makeMockTicketService();
-    mockService.getById.and.returnValue(of(MOCK_TICKET));
+    mockService.getById.mockReturnValue(of(MOCK_TICKET));
 
     await TestBed.configureTestingModule({
       imports: [TicketDetailComponent],

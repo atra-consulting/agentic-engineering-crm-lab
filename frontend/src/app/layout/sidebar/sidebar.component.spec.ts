@@ -1,3 +1,4 @@
+import type { Mock } from 'vitest';
 import { TestBed } from '@angular/core/testing';
 import { ComponentFixture } from '@angular/core/testing';
 import { signal } from '@angular/core';
@@ -31,8 +32,13 @@ describe('SidebarComponent', () => {
 
   let fixture: ComponentFixture<SidebarComponent>;
   let component: SidebarComponent;
-  let mockAuthService: { currentUser: ReturnType<typeof signal<BenutzerInfo | null>> };
-  let mockLayoutService: { collapsed: ReturnType<typeof signal<boolean>>; toggleSidebar: jasmine.Spy };
+  let mockAuthService: {
+    currentUser: ReturnType<typeof signal<BenutzerInfo | null>>;
+  };
+  let mockLayoutService: {
+    collapsed: ReturnType<typeof signal<boolean>>;
+    toggleSidebar: Mock;
+  };
 
   beforeEach(async () => {
     const userSignal = signal<BenutzerInfo | null>(null);
@@ -44,7 +50,7 @@ describe('SidebarComponent', () => {
 
     mockLayoutService = {
       collapsed: collapsedSignal,
-      toggleSidebar: jasmine.createSpy('toggleSidebar'),
+      toggleSidebar: vi.fn(),
     };
 
     await TestBed.configureTestingModule({

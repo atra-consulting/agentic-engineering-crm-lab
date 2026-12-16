@@ -45,7 +45,9 @@ describe('ApiClient', () => {
     });
 
     it('replaces a path placeholder and keeps query params out of the path', () => {
-      api.get('/firmen/{id}/personen', { path: { id: 7 }, query: { page: 0, size: 10 } }).subscribe();
+      api
+        .get('/firmen/{id}/personen', { path: { id: 7 }, query: { page: 0, size: 10 } })
+        .subscribe();
 
       const req = httpMock.expectOne('/api/firmen/7/personen?page=0&size=10');
       expect(req.request.url).toBe('/api/firmen/7/personen');
@@ -56,7 +58,9 @@ describe('ApiClient', () => {
 
   describe('query params', () => {
     it('leaves out undefined and null values', () => {
-      api.get('/firmen', { query: { page: 0, size: undefined, sort: undefined, search: undefined } }).subscribe();
+      api
+        .get('/firmen', { query: { page: 0, size: undefined, sort: undefined, search: undefined } })
+        .subscribe();
 
       const req = httpMock.expectOne((r) => r.url === '/api/firmen');
       expect(req.request.urlWithParams).toBe('/api/firmen?page=0');
@@ -64,7 +68,10 @@ describe('ApiClient', () => {
     });
 
     it('treats null like undefined', () => {
-      const query = { page: 1, search: null } as unknown as { page: number; search: string };
+      const query = { page: 1, search: null } as unknown as {
+        page: number;
+        search: string;
+      };
       api.get('/firmen', { query }).subscribe();
 
       const req = httpMock.expectOne((r) => r.url === '/api/firmen');
@@ -81,7 +88,9 @@ describe('ApiClient', () => {
     });
 
     it('keeps the caller key order', () => {
-      api.get('/firmen', { query: { search: 'acme', size: 5, page: 2, sort: 'name,asc' } }).subscribe();
+      api
+        .get('/firmen', { query: { search: 'acme', size: 5, page: 2, sort: 'name,asc' } })
+        .subscribe();
 
       const req = httpMock.expectOne((r) => r.url === '/api/firmen');
       expect(req.request.urlWithParams).toBe('/api/firmen?search=acme&size=5&page=2&sort=name,asc');
@@ -134,7 +143,7 @@ describe('ApiClient', () => {
       api.delete('/personen/{id}', { path: { id: 3 } }).subscribe({
         next: (value) => {
           emitted = true;
-          expect(value == null).toBeTrue();
+          expect(value == null).toBe(true);
         },
         error: () => (errored = true),
         complete: () => (completed = true),
@@ -142,9 +151,9 @@ describe('ApiClient', () => {
 
       httpMock.expectOne('/api/personen/3').flush(null, { status: 204, statusText: 'No Content' });
 
-      expect(errored).toBeFalse();
-      expect(completed).toBeTrue();
-      expect(emitted).toBeTrue();
+      expect(errored).toBe(false);
+      expect(completed).toBe(true);
+      expect(emitted).toBe(true);
     });
   });
 

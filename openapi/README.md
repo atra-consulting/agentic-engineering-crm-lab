@@ -37,7 +37,7 @@ Adding an entity or endpoint:
 8. `cd backend && npm run api:check` must pass.
 9. Commit the contract and the three generated files together.
 
-`ng build`, `ng serve`, Karma and `start.sh` never regenerate.
+`ng build`, `ng serve`, `ng test` and `start.sh` never regenerate.
 
 ## Contributor rules
 

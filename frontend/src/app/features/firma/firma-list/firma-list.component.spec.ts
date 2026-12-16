@@ -1,3 +1,4 @@
+import type { MockedObject } from 'vitest';
 import { TestBed } from '@angular/core/testing';
 import { ComponentFixture } from '@angular/core/testing';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
@@ -6,16 +7,19 @@ import { provideRouter } from '@angular/router';
 import { of } from 'rxjs';
 import { FirmaListComponent } from './firma-list.component';
 import { FirmaService } from '../../../core/services/firma.service';
+import { mockObject } from '../../../../testing/mock-object';
 
 describe('FirmaListComponent', () => {
   let fixture: ComponentFixture<FirmaListComponent>;
   let component: FirmaListComponent;
-  let mockFirmaService: jasmine.SpyObj<FirmaService>;
+  let mockFirmaService: MockedObject<FirmaService>;
   let httpMock: HttpTestingController;
 
   beforeEach(async () => {
-    mockFirmaService = jasmine.createSpyObj('FirmaService', ['listAll']);
-    mockFirmaService.listAll.and.returnValue(of([]));
+    mockFirmaService = mockObject<FirmaService>({
+      listAll: vi.fn().mockName('FirmaService.listAll'),
+    });
+    mockFirmaService.listAll.mockReturnValue(of([]));
 
     await TestBed.configureTestingModule({
       imports: [FirmaListComponent],

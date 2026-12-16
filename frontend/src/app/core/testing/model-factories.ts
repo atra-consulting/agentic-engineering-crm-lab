@@ -1,5 +1,5 @@
 /**
- * Typed model factories for Karma specs.
+ * Typed model factories for Vitest specs.
  *
  * Each factory returns a complete object typed directly against the
  * generated OpenAPI schemas (not the files in core/models), so specs

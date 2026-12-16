@@ -1,6 +1,6 @@
 # SPECS-testing.md — CRM Testing Approach
 
-Testing for this project is split across two stacks: Playwright API tests for the backend and Jasmine/Karma unit tests for the frontend.
+Testing for this project is split across two stacks: Playwright API tests for the backend and Vitest unit tests for the frontend.
 
 ---
 
@@ -237,23 +237,27 @@ All error responses follow:
 
 ---
 
-## Frontend Tests — Jasmine / Karma
+## Frontend Tests — Vitest
 
 ### Framework and location
 
-- **Runner:** Jasmine 5 + Karma 6 (Angular CLI default via `@angular/build:karma` builder)
-- **Config:** `frontend/tsconfig.spec.json` exists. `frontend/karma.conf.js` does **not** exist — the Angular build builder configures Karma directly from `angular.json` without a separate `karma.conf.js`.
+- **Runner:** Vitest 4 with jsdom via the `@angular/build:unit-test` builder (no browser needed; Karma/Jasmine were replaced in December 2026)
+- **Config:** `test` target in `frontend/angular.json` (builder, `buildTarget`, `setupFiles`) and `frontend/tsconfig.spec.json` (types `vitest/globals`). There is no `karma.conf.js` and no `vitest.config.ts`. `frontend/src/test-setup.ts` restores jsdom's `localStorage`/`sessionStorage` (Node 25+ ships a broken global `localStorage`).
+- **Globals:** `describe`, `it`, `expect`, `vi`, `beforeEach` etc. are global (no imports needed). Mocks use `vi.fn()` / `vi.spyOn()`; the helper `mockObject<T>({...})` in `frontend/src/testing/mock-object.ts` types a partial mock object as `MockedObject<T>`.
+- **Async:** specs run without a ProxyZone, so `fakeAsync`/`tick` are not available. Use `async` tests with `await flushMicrotasks()` (`frontend/src/testing/flush-microtasks.ts`) or `await fixture.whenStable()`.
+- **Class fields:** the Vite SSR transform freezes imported bindings used directly as class-field initializers at class definition time. If such a field comes from a module that is shared between several specs, it can be `undefined` in tests. Copy the value (`[...CONST]`, `{ ...CONST }`) instead of assigning it directly (see `rechner.component.ts`).
 - **Test files:** colocated with source — `foo.component.spec.ts` lives next to `foo.component.ts`
 
 ### Run commands
 
 ```bash
 cd frontend && npx ng test                 # watch mode (development)
+cd frontend && npx ng test --watch=false --include src/app/foo/foo.component.spec.ts   # single spec file
 cd frontend && npm test                    # alias (maps to "ng test")
-cd frontend && npm run test:ci             # single CI run — watch=false, ChromeHeadlessNoSandbox (preferred)
+cd frontend && npm run test:ci             # single CI run — watch=false (preferred)
 ```
 
-The `test:ci` script maps to `ng test --configuration=ci`. The `ci` configuration in `angular.json` sets `watch: false`, `progress: false`, and `browsers: ChromeHeadlessNoSandbox` (not `ChromeHeadless`).
+The `test:ci` script maps to `ng test --configuration=ci`. The `ci` configuration in `angular.json` sets `watch: false`.
 
 ### What to test (frontend)
 
@@ -308,7 +312,7 @@ For components using `inject()` that cannot be overridden by a provider, use `Te
 
 - Only `@if`, `@for`, `@switch` in templates — never `*ngIf`/`*ngFor`
 - Every `@for` block requires a `track` expression
-- Use `fakeAsync` + `tick()` for observables and timers; avoid real delays
+- No `fakeAsync`/`tick()` (no ProxyZone under Vitest): use `async` tests with `await flushMicrotasks()`, `await fixture.whenStable()` or `vi.useFakeTimers()`; avoid real delays
 
 ### Typed model factories and ApiClient specs
 
@@ -316,7 +320,7 @@ For components using `inject()` that cannot be overridden by a provider, use `Te
 - Specs use factories, never hand-written object literals with casts.
 - `ApiClient` has its own specs. Services still verify URLs with `HttpTestingController`.
 - `core/api/api-client.spec.ts` covers URL building, query params, request body, 204 answers and HTTP method.
-- `core/api/api-client.type-check.ts` and `core/api/page.type-check.ts` are compile-time checks (`@ts-expect-error`, type assertions). `ng build` compiles them. Karma never runs them.
+- `core/api/api-client.type-check.ts` and `core/api/page.type-check.ts` are compile-time checks (`@ts-expect-error`, type assertions). `ng build` compiles them. The test runner never runs them.
 
 ### Key test locations
 
