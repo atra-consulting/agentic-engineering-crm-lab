@@ -1,6 +1,6 @@
 ---
 name: fe-test-reviewer
-description: Review Jasmine/Karma unit tests for the Angular 21 frontend. Verify coverage, assertion quality, DI setup, and that tests actually exercise the component under test.
+description: Review Vitest unit tests for the Angular 21 frontend. Verify coverage, assertion quality, DI setup, and that tests actually exercise the component under test.
 tools: Read, Grep, Glob, Bash
 model: sonnet
 ---
@@ -43,7 +43,7 @@ Your spec reading list (paths are relative to the repo root):
 
 ### Isolation
 - [ ] `HttpClientTestingModule` used — no real HTTP requests leak
-- [ ] Real timers replaced with `fakeAsync` + `tick()` where timing matters
+- [ ] Real timers replaced with `vi.useFakeTimers()` or `await flushMicrotasks()` where timing matters (no `fakeAsync` under Vitest)
 - [ ] `afterEach` verifies HTTP controller has no outstanding requests (`httpMock.verify()`)
 - [ ] Spies reset between tests
 

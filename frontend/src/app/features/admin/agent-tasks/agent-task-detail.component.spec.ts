@@ -1,3 +1,4 @@
+import type { MockedObject } from 'vitest';
 import { TestBed } from '@angular/core/testing';
 import { ComponentFixture } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
@@ -7,6 +8,7 @@ import { AgentTaskDetailComponent } from './agent-task-detail.component';
 import { AgentTaskService } from '../../../core/services/agent-task.service';
 import { AgentTask } from '../../../core/models/agent-task.model';
 import { makeAgentTask } from '../../../core/testing/model-factories';
+import { mockObject } from '../../../../testing/mock-object';
 
 const MOCK_TASK: AgentTask = makeAgentTask({
   id: 7,
@@ -34,16 +36,16 @@ function makeRoute(id: string): Partial<ActivatedRoute> {
 describe('AgentTaskDetailComponent', () => {
   let fixture: ComponentFixture<AgentTaskDetailComponent>;
   let component: AgentTaskDetailComponent;
-  let mockService: jasmine.SpyObj<AgentTaskService>;
+  let mockService: MockedObject<AgentTaskService>;
 
   beforeEach(async () => {
-    mockService = jasmine.createSpyObj<AgentTaskService>('AgentTaskService', [
-      'getAll',
-      'getById',
-      'getSummary',
-      'resetAll',
-    ]);
-    mockService.getById.and.returnValue(of(MOCK_TASK));
+    mockService = mockObject<AgentTaskService>({
+      getAll: vi.fn().mockName('AgentTaskService.getAll'),
+      getById: vi.fn().mockName('AgentTaskService.getById'),
+      getSummary: vi.fn().mockName('AgentTaskService.getSummary'),
+      resetAll: vi.fn().mockName('AgentTaskService.resetAll'),
+    });
+    mockService.getById.mockReturnValue(of(MOCK_TASK));
 
     await TestBed.configureTestingModule({
       imports: [AgentTaskDetailComponent],
@@ -117,7 +119,7 @@ describe('AgentTaskDetailComponent', () => {
 
   it('renders "—" for null comment when task has no comment', async () => {
     const taskNoComment: AgentTask = { ...MOCK_TASK, comment: null };
-    mockService.getById.and.returnValue(of(taskNoComment));
+    mockService.getById.mockReturnValue(of(taskNoComment));
 
     const fixture2 = TestBed.createComponent(AgentTaskDetailComponent);
     fixture2.detectChanges();
@@ -127,7 +129,7 @@ describe('AgentTaskDetailComponent', () => {
   });
 
   it('shows error message when getById() fails', async () => {
-    mockService.getById.and.returnValue(throwError(() => new Error('Not found')));
+    mockService.getById.mockReturnValue(throwError(() => new Error('Not found')));
 
     const fixture3 = TestBed.createComponent(AgentTaskDetailComponent);
     fixture3.detectChanges();
@@ -141,8 +143,10 @@ describe('AgentTaskDetailComponent', () => {
 describe('AgentTaskDetailComponent — Ticket link', () => {
   it('renders the "Ticket #<id>" link with the correct routerLink target when ticketId is set', async () => {
     const taskWithLink: AgentTask = { ...MOCK_TASK, ticketId: 12 };
-    const mockService = jasmine.createSpyObj<AgentTaskService>('AgentTaskService', ['getById']);
-    mockService.getById.and.returnValue(of(taskWithLink));
+    const mockService = {
+      getById: vi.fn().mockName('AgentTaskService.getById'),
+    };
+    mockService.getById.mockReturnValue(of(taskWithLink));
 
     await TestBed.configureTestingModule({
       imports: [AgentTaskDetailComponent],
@@ -169,8 +173,10 @@ describe('AgentTaskDetailComponent — Ticket link', () => {
 
   it('renders neither the Ticket dt nor dd when ticketId is null', async () => {
     const taskNoLink: AgentTask = { ...MOCK_TASK, ticketId: null };
-    const mockService = jasmine.createSpyObj<AgentTaskService>('AgentTaskService', ['getById']);
-    mockService.getById.and.returnValue(of(taskNoLink));
+    const mockService = {
+      getById: vi.fn().mockName('AgentTaskService.getById'),
+    };
+    mockService.getById.mockReturnValue(of(taskNoLink));
 
     await TestBed.configureTestingModule({
       imports: [AgentTaskDetailComponent],
@@ -197,8 +203,10 @@ describe('AgentTaskDetailComponent — statusBadgeClass()', () => {
   let component: AgentTaskDetailComponent;
 
   beforeEach(async () => {
-    const mockService = jasmine.createSpyObj<AgentTaskService>('AgentTaskService', ['getById']);
-    mockService.getById.and.returnValue(of(MOCK_TASK));
+    const mockService = {
+      getById: vi.fn().mockName('AgentTaskService.getById'),
+    };
+    mockService.getById.mockReturnValue(of(MOCK_TASK));
 
     await TestBed.configureTestingModule({
       imports: [AgentTaskDetailComponent],

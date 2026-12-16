@@ -1,5 +1,6 @@
+import type { MockedObject } from 'vitest';
 import { TestBed } from '@angular/core/testing';
-import { ComponentFixture, fakeAsync, tick } from '@angular/core/testing';
+import { ComponentFixture } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { ActivatedRoute } from '@angular/router';
 import { of } from 'rxjs';
@@ -8,6 +9,8 @@ import { AgentTaskService } from '../../../core/services/agent-task.service';
 import { AgentTask } from '../../../core/models/agent-task.model';
 import { Page } from '../../../core/models/page.model';
 import { makeAgentTask, makePage as makePageOf } from '../../../core/testing/model-factories';
+import { flushMicrotasks } from '../../../../testing/flush-microtasks';
+import { mockObject } from '../../../../testing/mock-object';
 
 const makeTask = (id: number, source: AgentTask['source'] = 'EMAIL'): AgentTask =>
   makeAgentTask({
@@ -35,18 +38,18 @@ function makeRoute(queryParams: Record<string, string> = {}): Partial<ActivatedR
 describe('AgentTaskListComponent', () => {
   let fixture: ComponentFixture<AgentTaskListComponent>;
   let component: AgentTaskListComponent;
-  let mockService: jasmine.SpyObj<AgentTaskService>;
+  let mockService: MockedObject<AgentTaskService>;
 
   const emailTasks = [makeTask(1, 'EMAIL'), makeTask(2, 'EMAIL')];
 
   beforeEach(async () => {
-    mockService = jasmine.createSpyObj<AgentTaskService>('AgentTaskService', [
-      'getAll',
-      'getById',
-      'getSummary',
-      'resetAll',
-    ]);
-    mockService.getAll.and.returnValue(of(makePage(emailTasks)));
+    mockService = mockObject<AgentTaskService>({
+      getAll: vi.fn().mockName('AgentTaskService.getAll'),
+      getById: vi.fn().mockName('AgentTaskService.getById'),
+      getSummary: vi.fn().mockName('AgentTaskService.getSummary'),
+      resetAll: vi.fn().mockName('AgentTaskService.resetAll'),
+    });
+    mockService.getAll.mockReturnValue(of(makePage(emailTasks)));
 
     await TestBed.configureTestingModule({
       imports: [AgentTaskListComponent],
@@ -76,8 +79,8 @@ describe('AgentTaskListComponent', () => {
 
   it('passes currentPage-1 to service (1-indexed UI → 0-indexed API)', () => {
     expect(component.currentPage).toBe(1);
-    const firstCall = mockService.getAll.calls.mostRecent();
-    expect(firstCall.args[0]).toBe(0);
+    const lastCall = vi.mocked(mockService.getAll).mock.lastCall;
+    expect(lastCall![0]).toBe(0);
   });
 
   it('renders a table row for each task returned by service', () => {
@@ -101,42 +104,42 @@ describe('AgentTaskListComponent', () => {
     expect(text).toContain('—');
   });
 
-  it('onPageChange() updates currentPage and reloads tasks', fakeAsync(() => {
-    mockService.getAll.calls.reset();
-    mockService.getAll.and.returnValue(of(makePage(emailTasks, 1)));
+  it('onPageChange() updates currentPage and reloads tasks', async () => {
+    mockService.getAll.mockClear();
+    mockService.getAll.mockReturnValue(of(makePage(emailTasks, 1)));
 
     component.onPageChange(2);
-    tick();
+    await flushMicrotasks();
 
     expect(component.currentPage).toBe(2);
     expect(mockService.getAll).toHaveBeenCalledWith(1, 20, 'createdAt,desc', 'EMAIL');
-  }));
+  });
 
-  it('renders "Keine Aufgaben vorhanden." when page content is empty', fakeAsync(async () => {
-    mockService.getAll.and.returnValue(of(makePage([])));
+  it('renders "Keine Aufgaben vorhanden." when page content is empty', async () => {
+    mockService.getAll.mockReturnValue(of(makePage([])));
 
     component.loadTasks();
-    tick();
+    await flushMicrotasks();
     fixture.detectChanges();
 
     const text: string = fixture.nativeElement.textContent;
     expect(text).toContain('Keine Aufgaben vorhanden.');
-  }));
+  });
 });
 
 describe('AgentTaskListComponent — no source queryParam', () => {
   let fixture: ComponentFixture<AgentTaskListComponent>;
   let component: AgentTaskListComponent;
-  let mockService: jasmine.SpyObj<AgentTaskService>;
+  let mockService: MockedObject<AgentTaskService>;
 
   beforeEach(async () => {
-    mockService = jasmine.createSpyObj<AgentTaskService>('AgentTaskService', [
-      'getAll',
-      'getById',
-      'getSummary',
-      'resetAll',
-    ]);
-    mockService.getAll.and.returnValue(of(makePage([])));
+    mockService = mockObject<AgentTaskService>({
+      getAll: vi.fn().mockName('AgentTaskService.getAll'),
+      getById: vi.fn().mockName('AgentTaskService.getById'),
+      getSummary: vi.fn().mockName('AgentTaskService.getSummary'),
+      resetAll: vi.fn().mockName('AgentTaskService.resetAll'),
+    });
+    mockService.getAll.mockReturnValue(of(makePage([])));
 
     await TestBed.configureTestingModule({
       imports: [AgentTaskListComponent],
@@ -165,8 +168,10 @@ describe('AgentTaskListComponent — statusBadgeClass()', () => {
   let component: AgentTaskListComponent;
 
   beforeEach(async () => {
-    const mockService = jasmine.createSpyObj<AgentTaskService>('AgentTaskService', ['getAll']);
-    mockService.getAll.and.returnValue(of(makePage([])));
+    const mockService = {
+      getAll: vi.fn().mockName('AgentTaskService.getAll'),
+    };
+    mockService.getAll.mockReturnValue(of(makePage([])));
 
     await TestBed.configureTestingModule({
       imports: [AgentTaskListComponent],
