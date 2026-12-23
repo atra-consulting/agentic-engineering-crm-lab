@@ -59,6 +59,12 @@ const url = isTest ? `file:${dbPath}` : (tursoUrl ?? `file:${dbPath}`);
 const authToken = process.env['TURSO_AUTH_TOKEN'];
 
 // Do NOT set intMode — the default "number" is required by the DTO interfaces.
-export const client = createClient({ url, authToken });
+//
+// timeout: SQLite busy timeout in ms, for local files only (remote Turso
+// ignores it). The default is 0: any lock held by another process on the same
+// file (test runner vs. backend, a DB tool, a restarting dev server) fails at
+// once with SQLITE_BUSY. @libsql/client applies it to every pooled connection;
+// a one-time PRAGMA busy_timeout would reach only one of them.
+export const client = createClient({ url, authToken, timeout: 5_000 });
 
 export const db = drizzle(client, { schema });
